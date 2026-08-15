@@ -1,0 +1,9 @@
+process.env.NODE_ENV = 'test';
+process.env.DATABASE_URL =
+  process.env.DATABASE_URL || 'postgresql://shortener:shortener@localhost:5432/shortener?schema=public';
+process.env.REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
+process.env.BASE_URL = process.env.BASE_URL || 'http://sho.rt';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-test-secret-test-secret-42';
+process.env.ADMIN_USER = process.env.ADMIN_USER || 'admin';
+process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-password-123';
+process.env.LOG_LEVEL = 'silent';

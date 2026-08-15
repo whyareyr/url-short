@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shortener
+      POSTGRES_PASSWORD: shortener
+      POSTGRES_DB: shortener
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shortener -d shortener"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    command: sh -c "npx prisma migrate deploy && node src/server.js"
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      BASE_URL: http://localhost:3000
+      DATABASE_URL: postgresql://shortener:shortener@postgres:5432/shortener?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-only-secret-change-me-in-production-42
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: dev-password-123
+      IP_HASH_SALT: dev-ip-salt
+      LOG_LEVEL: info
+      TRUST_PROXY: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: node src/jobs/worker.js
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://shortener:shortener@postgres:5432/shortener?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-only-secret-change-me-in-production-42
+      ADMIN_PASSWORD: dev-password-123
+      IP_HASH_SALT: dev-ip-salt
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  redisdata:
